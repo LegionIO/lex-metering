@@ -1,10 +1,14 @@
 # frozen_string_literal: true
 
+require 'legion/logging/helper'
+
 module Legion
   module Extensions
     module Metering
       module Helpers
         module Economics
+          include Legion::Logging::Helper
+
           PERIOD_DAYS = { daily: 1, weekly: 7, monthly: 30 }.freeze
 
           def payroll_summary(period: :daily, **)
@@ -73,10 +77,21 @@ module Legion
           end
 
           def synapse_autonomy(worker_id)
-            return :unknown unless defined?(Legion::Extensions::Synapse)
+            return :unknown if worker_id.nil? || !defined?(Legion::Extensions::Synapse::Helpers::Confidence)
 
-            Legion::Extensions::Synapse::Client.new.autonomy_level(worker_id: worker_id)
-          rescue StandardError => _e
+            connection = Legion::Data.connection
+            return :unknown unless connection.table_exists?(:synapses) && connection.table_exists?(:synapse_signals)
+
+            task_ids = connection[:metering_records].where(worker_id: worker_id).exclude(task_id: nil).select(:task_id)
+            synapse_ids = connection[:synapse_signals].where(task_id: task_ids).select(:synapse_id)
+            confidence = connection[:synapses]
+                         .where(id: synapse_ids, status: Legion::Extensions::Synapse::Helpers::Confidence::EVALUABLE_STATUSES)
+                         .min(:confidence)
+            return :unknown if confidence.nil?
+
+            Legion::Extensions::Synapse::Helpers::Confidence.autonomy_mode(confidence)
+          rescue Sequel::DatabaseError => e
+            handle_exception(e, level: :warn, operation: :synapse_autonomy)
             :unknown
           end
         end

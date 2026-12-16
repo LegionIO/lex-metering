@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.18] - 2026-12-16
+### Fixed
+- Worker economics now derives autonomy from the worker's task-linked, evaluable synapse confidences using lex-synapse's policy, rather than calling the nonexistent `Client#autonomy_level`. Unavailable optional synapse data remains `:unknown`; database failures are reported through structured exception handling without losing cost metrics.
+
 ## [0.1.17] - 2026-05-29
 ### Fixed
 - `rollup_hour`: group raw records in Ruby via `records_ds.all.group_by { ... }` instead of `records_ds.group_by { ... }`. `Sequel::Dataset#group_by` is an alias for `#group`, so calling it on the dataset built an invalid SQL `GROUP BY []("worker_id"), ...` clause that PostgreSQL rejected (`PG::SyntaxError: syntax error at or near "["`), failing the hourly rollup actor on every tick.

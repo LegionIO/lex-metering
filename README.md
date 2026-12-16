@@ -141,6 +141,17 @@ budget_forecast(days: 30)
 # => { projected_cost: 4.50, daily_average: 0.15, days: 30, trend: :active }
 ```
 
+`autonomy` and `autonomy_level` describe observed synapse behavior, not worker permissions.
+They use the lowest current confidence among active or observing synapses linked through
+the worker's retained metering task IDs and synapse signals, interpreted by lex-synapse's
+autonomy policy. Dampened synapses and unrelated workers are excluded. The cost reporting
+period does not limit these retained task associations.
+
+The value is `:unknown` when the optional lex-synapse policy or tables are unavailable,
+no evaluable linked synapses remain, or the synapse query fails. Purging raw metering
+records removes those task associations. Query failures emit a structured exception;
+worker cost and productivity reporting still work.
+
 ## Database Schema
 
 ### `metering_records`
